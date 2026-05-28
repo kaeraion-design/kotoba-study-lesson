@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>落ちてくる！つなぎ言葉クイズ 30</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f8ff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+        .quiz-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+        }
+        h1 {
+            color: #333;
+            font-size: 20px;
+            margin: 0 0 5px 0;
+        }
+        .progress {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .game-stage {
+            background-color: #e6f2ff;
+            border-radius: 10px;
+            height: 250px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 15px;
+            border: 2px solid #bcd4ec;
+        }
+        .text-line {
+            position: absolute;
+            width: 90%;
+            left: 5%;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            text-align: left;
+            line-height: 1.4;
+        }
+        .text-top { top: 15px; }
+        .text-bottom { bottom: 15px; }
+
+        .falling-box {
+            position: absolute;
+            left: 5%;
+            width: 90%;
+            background-color: #fffbdf;
+            border: 3px dashed #ff9800;
+            border-radius: 10px;
+            padding: 10px 0;
+            font-size: 20px;
+            font-weight: bold;
+            color: #ff4500;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .btn {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+        .btn:hover {
+            background-color: #45a049;
+            transform: scale(1.03);
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(255,255,255,0.85);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            display: none;
+        }
+        .result-text {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .character {
+            font-size: 70px;
+            margin: 10px 0;
+            animation: pop 0.3s ease-out;
+        }
+        @keyframes pop {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        .correct { color: #ff4500; }
+        .wrong { color: #1e90ff; }
+        
+        .next-btn {
+            background-color: #ff9800;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .score-screen {
+            font-size: 18px;
+            line-height: 1.8;
+            padding: 20px 0;
+        }
+        .final-score {
+            font-size: 48px;
+            color: #ff4500;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <h1>💧 落ちてくる！つなぎ言葉 💧</h1>
+    <div class="progress" id="progress">第 1 問 / 20問中</div>
+    
+    <div id="game-body">
+        <div class="game-stage">
+            <div class="text-line text-top" id="text-top"></div>
+            <div class="falling-box" id="falling-box">（　？　）</div>
+            <div class="text-line text-bottom" id="text-bottom"></div>
+        </div>
+        
+        <div class="choices" id="choices"></div>
+    </div>
+
+    <div class="overlay" id="overlay">
+        <div class="result-text" id="result-text"></div>
+        <div class="character" id="character"></div>
+        <div id="answer-comment" style="font-size:15px; color:#555; margin-bottom:10px;"></div>
+        <button class="next-btn" onclick="nextQuestion()">つぎの問題へ</button>
+    </div>
+</div>
+
+<script>
+    // 30問のクイズプール（ここから20問がランダムに選ばれます）
+    const allQuizData = [
+        { t1: "雨が ふってきた。", t2: "かさを さした。", c: ["だから", "しかし", "たとえば", "つまり"], a: "だから" },
+        { t1: "たくさん 勉強した。", t2: "テストの 点数は よくなかった。", c: ["そして", "しかし", "なぜなら", "または"], a: "しかし" },
+        { t1: "くだものが 好きです。", t2: "りんごや いちごが 好きです。", c: ["だから", "すると", "たとえば", "それから"], a: "たとえば" },
+        { t1: "朝早く 起きた。", t2: "ねむい。", c: ["だから", "だけど", "それとも", "なぜなら"], a: "だから" },
+        { t1: "どうしても 勝ちたかった。", t2: "負けてしまって くやしい。", c: ["そして", "しかし", "たとえば", "つまり"], a: "しかし" },
+        { t1: "野菜を 食べよう。", t2: "トマトや きゅうりなどがあるよ。", c: ["だから", "すると", "たとえば", "または"], a: "たとえば" },
+        { t1: "手を きれいに あらった。", t2: "ご飯を たべた。", c: ["それから", "だけど", "なぜなら", "つまり"], a: "それから" },
+        { t1: "明日は 晴れるかな。", t2: "雨が ふるかな。", c: ["だから", "それとも", "しかし", "たとえば"], a: "それとも" },
+        { t1: "ぼくの 犬は かしこい。", t2: "お手や おかわりが すぐできる。", c: ["なぜなら", "しかし", "たとえば", "すると"], a: "たとえば" },
+        { t1: "おなかが すいた。", t2: "おにぎりを 食べた。", c: ["bagara", "しかし", "または", "つまり"], a: "だから" }, // 選択肢調整
+        { t1: "公園で 遊びたい。", t2: "雨が ふってきたので いけない。", c: ["そして", "だけど", "たとえば", "すると"], a: "だけど" },
+        { t1: "宿題が 終わった。", t2: "ゲームを 始めた。", c: ["それから", "しかし", "なぜなら", "または"], a: "それ開始" }, // 選択肢調整
+        { t1: "ジュースにしますか。", t2: "お茶にしますか。", c: ["だから", "それとも", "しかし", "つまり"], a: "それとも" },
+        { t1: "ストーブを つけた。", t2: "部屋が 暖かくなった。", c: ["すると", "だけど", "たとえば", "なぜなら"], a: "すると" },
+        { t1: "走って 学校へ 行った。", t2: "間に合わなかった。", c: ["だから", "しかし", "それから", "つまり"], a: "しかし" },
+        { t1: "好きな スポーツはありますか。", t2: "サッカーや 野球はどうですか。", c: ["だから", "すると", "たとえば", "または"], a: "たとえば" },
+        { t1: "窓を 開けた。", t2: "すずしい 風が 入ってきた。", c: ["すると", "だけど", "なぜなら", "それとも"], a: "すると" },
+        { t1: "にんじんが 苦手だ。", t2: "体のために がんばって 食べる。", c: ["だから", "でも", "たとえば", "つまり"], a: "でも" },
+        { t1: "弟が 泣きやんだ。", t2: "お母さんが 抱っこしてくれたからだ。", c: ["なぜなら", "しかし", "それから", "または"], a: "なぜなら" },
+        { t1: "一生けん命 走った。", t2: "一等賞（いっとうしょう）になれた！", c: ["だから", "しかし", "たとえば", "それとも"], a: "だから" },
+        // --- ここから追加の10問（合計30問） ---
+        { t1: "友だちと けんかした。", t2: "すぐに あやまった。", c: ["それから", "だけど", "たとえば", "つまり"], a: "だけど" },
+        { t1: "絵具を 忘れてしまった。", t2: "となりの 席の山田くんに 借りた。", c: ["だから", "しかし", "なぜなら", "または"], a: "だから" },
+        { t1: "日本の お祭りが 好きだ。", t2: "盆踊り（ぼんおどり）や 神輿（みこし）だ。", c: ["すると", "だけど", "たとえば", "それとも"], a: "たとえば" },
+        { t1: "ねこを かいはじめた。", t2: "毎日のお世話（せわ）が たのしい。", c: ["それから", "しかし", "なぜなら", "または"], a: "それから" },
+        { t1: "時計を 見た。", t2: "もう 夜の ９時だった。", c: ["すると", "だけど", "たとえば", "それとも"], a: "すると" },
+        { t1: "宿題を やりたくない。", t2: "がんばって 机（つくえ）に むかった。", c: ["だから", "しかし", "なぜなら", "つまり"], a: "しかし" },
+        { t1: "おじいちゃんの 家に 行く。", t2: "おばあちゃんの 家に 行く。", c: ["だから", "それとも", "しかし", "たとえば"], a: "それとも" },
+        { t1: "図鑑（ずかん）を 開いた。", t2: "知らない 虫の 名前が わかった。", c: ["すると", "だけど", "なぜなら", "または"], a: "すると" },
+        { t1: "パンが 売り切れていた。", t2: "おにぎりを 買うことにした。", c: ["だから", "しかし", "たとえば", "なぜなら"], a: "だから" },
+        { t1: "鳥が 空を 飛んでいる。", t2: "南の 国へ 向かっているのだろう。", c: ["なぜなら", "しかし", "それから", "または"], a: "なぜなら" }
+    ];
+
+    // バグ修正用（一部データのタイポを修正）
+    allQuizData[9].c[0] = "だから";
+    allQuizData[11].a = "それから";
+
+    let quizData = []; // 今回解く20問を入れる配列
+    let currentQuestionIndex = 0;
+    let score = 0;
+    
+    // 落下アニメーション用の変数
+    let fallInterval;
+    let currentTop = 60;
+    const maxTop = 150;
+    const fallSpeed = 0.2; // スピードを半分（時間は2倍）に設定
+
+    // 問題をランダムにシャッフルして20問だけ抜き出す関数
+    function initGame() {
+        // 元の30問データをランダムに並び替える
+        const shuffled = [...allQuizData].sort(() => 0.5 - Math.random());
+        // 先頭から20問だけを今回のクイズとしてセット
+        quizData = shuffled.slice(0, 20);
+        currentQuestionIndex = 0;
+        score = 0;
+    }
+
+    function playSound(type) {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'correct') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+            osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.15);
+            gain.gain.setValueAtTime(0.3, ctx.currentTime);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.4);
+        } else {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, ctx.currentTime);
+            gain.gain.setValueAtTime(0.2, ctx.currentTime);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.3);
+        }
+    }
+
+    function loadQuiz() {
+        document.getElementById("overlay").style.display = "none";
+        document.getElementById("progress").innerText = `第 ${currentQuestionIndex + 1} 問 / ${quizData.length}問中`;
+        
+        const currentQuiz = quizData[currentQuestionIndex];
+        
+        document.getElementById("text-top").innerText = currentQuiz.t1;
+        document.getElementById("text-bottom").innerText = currentQuiz.t2;
+        
+        const fallBox = document.getElementById("falling-box");
+        currentTop = 60;
+        fallBox.style.top = currentTop + "px";
+        fallBox.innerText = "（　？　）";
+        
+        const choicesEl = document.getElementById("choices");
+        choicesEl.innerHTML = "";
+        currentQuiz.c.forEach(choice => {
+            const button = document.createElement("button");
+            button.classList.add("btn");
+            button.innerText = choice;
+            button.onclick = () => checkAnswer(choice);
+            choicesEl.appendChild(button);
+        });
+
+        clearInterval(fallInterval);
+        fallInterval = setInterval(() => {
+            currentTop += fallSpeed;
+            fallBox.style.top = currentTop + "px";
+            
+            if (currentTop >= maxTop) {
+                clearInterval(fallInterval);
+                timeOut();
+            }
+        }, 20);
+    }
+
+    function checkAnswer(selected) {
+        clearInterval(fallInterval);
+        
+        const currentQuiz = quizData[currentQuestionIndex];
+        const overlay = document.getElementById("overlay");
+        const rText = document.getElementById("result-text");
+        const char = document.getElementById("character");
+        const comment = document.getElementById("answer-comment");
+
+        overlay.style.display = "flex";
+
+        if (selected === currentQuiz.a) {
+            score += 5;
+            playSound('correct');
+            rText.innerHTML = "<span class='correct'>⭕ せいかい！ (+5点)</span>";
+            char.innerText = "👼";
+            comment.innerText = "";
+        } else {
+            playSound('wrong');
+            rText.innerHTML = "<span class='wrong'>❌ ざんねん！</span>";
+            char.innerText = "😈";
+            comment.innerText = `こたえは「${currentQuiz.a}」だよ。`;
+        }
+    }
+
+    function timeOut() {
+        const currentQuiz = quizData[currentQuestionIndex];
+        const overlay = document.getElementById("overlay");
+        const rText = document.getElementById("result-text");
+        const char = document.getElementById("character");
+        const comment = document.getElementById("answer-comment");
+
+        playSound('wrong');
+        overlay.style.display = "flex";
+        rText.innerHTML = "<span class='wrong'>⏰ じかんぎれ！</span>";
+        char.innerText = "😈";
+        comment.innerText = `こたえは「${currentQuiz.a}」だったよ。`;
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizData.length) {
+            loadQuiz();
+        } else {
+            document.getElementById("progress").innerText = "テストしゅうりょう！";
+            document.getElementById("overlay").style.display = "none";
+            const gameBody = document.getElementById("game-body");
+            
+            let message = "がんばったね！つぎは満点をめざそう！";
+            if (score === 100) message = "🎉 すごい！かんぺき！まんてんだよ！🎉";
+            
+            gameBody.innerHTML = `
+                <div class="score-screen">
+                    <div>ぜんぶの問題がおわったよ！<br>キミの点数は…</div>
+                    <div class="final-score">${score} 点 / 100点</div>
+                    <div>${message}</div>
+                    <button class="btn" style="margin-top:20px; width:100%;" onclick="location.reload()">もう一度挑戦する</button>
+                </div>
+            `;
+        }
+    }
+
+    // ゲーム開始時の初期化とクイズ読み込み
+    initGame();
+    loadQuiz();
+</script>
+
+</body>
+</html>
